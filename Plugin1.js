@@ -1963,16 +1963,22 @@ window.rch_nws[hostkey].Registry = function RchRegistry(client, startConnection)
     resetTemplates();
 
     function addButton(e) {
-      if (e.render.find('.lampac--button').length) return;
+      var render = e.render;
+      if (!render || !render.length) {
+        var fallback = e.object && e.object.activity ? e.object.activity.render() : $(document);
+        render = fallback.find('.view--torrent, .view--online, .view--play, .view--watch, .full-start__buttons, .full-start__button, .full-start__actions');
+      }
+      if (!render || !render.length) return;
+      if (render.find && render.find('.lampac--button').length) return;
+      if (render.length > 1) render = render.first();
       var btn = $(Lampa.Lang.translate(button));
-	  // //console.log(btn.clone().removeClass('focus').prop('outerHTML'))
       btn.on('hover:enter', function() {
         resetTemplates();
         Lampa.Component.add('bwarch', component);
-		
-		var id = Lampa.Utils.hash(e.movie.number_of_seasons ? e.movie.original_name : e.movie.original_title);
-		var all = Lampa.Storage.get('clarification_search','{}');
-		
+
+        var id = Lampa.Utils.hash(e.movie.number_of_seasons ? e.movie.original_name : e.movie.original_title);
+        var all = Lampa.Storage.get('clarification_search','{}');
+
         Lampa.Activity.push({
           url: '',
           title: Lampa.Lang.translate('title_online'),
@@ -1982,24 +1988,31 @@ window.rch_nws[hostkey].Registry = function RchRegistry(client, startConnection)
           search_two: e.movie.original_title,
           movie: e.movie,
           page: 1,
-		  clarification: all[id] ? true : false
+          clarification: all[id] ? true : false
         });
       });
-      e.render.after(btn);
+
+      if (render.hasClass('full-start__buttons') || render.hasClass('full-start__actions')) {
+        render.append(btn);
+      } else {
+        render.after(btn);
+      }
     }
     Lampa.Listener.follow('full', function(e) {
       if (e.type == 'complite') {
         addButton({
-          render: e.object.activity.render().find('.view--torrent'),
-          movie: e.data.movie
+          render: e.object.activity.render().find('.view--torrent, .view--online, .view--play, .view--watch, .full-start__buttons, .full-start__button, .full-start__actions'),
+          movie: e.data.movie,
+          object: e.object
         });
       }
     });
     try {
       if (Lampa.Activity.active().component == 'full') {
         addButton({
-          render: Lampa.Activity.active().activity.render().find('.view--torrent'),
-          movie: Lampa.Activity.active().card
+          render: Lampa.Activity.active().activity.render().find('.view--torrent, .view--online, .view--play, .view--watch, .full-start__buttons, .full-start__button, .full-start__actions'),
+          movie: Lampa.Activity.active().card,
+          object: Lampa.Activity.active()
         });
       }
     } catch (e) {}
